@@ -1,9 +1,11 @@
 "use client"
 
+import type React from "react"
+
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import type { Conversation } from "@/lib/types"
-import { Plus, MessageSquare, RefreshCw } from "lucide-react"
+import { Plus, MessageSquare, RefreshCw, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface ConversationListProps {
@@ -12,6 +14,7 @@ interface ConversationListProps {
   onSelectConversation: (conversation: Conversation) => void
   onNewConversation: () => void
   onRefresh: () => void
+  onDeleteConversation: (id: string) => void
   loading: boolean
 }
 
@@ -21,8 +24,16 @@ export function ConversationList({
   onSelectConversation,
   onNewConversation,
   onRefresh,
+  onDeleteConversation,
   loading,
 }: ConversationListProps) {
+  const handleDelete = (e: React.MouseEvent, conversationId: string) => {
+    e.stopPropagation()
+    if (confirm("确定要删除这个对话吗？")) {
+      onDeleteConversation(conversationId)
+    }
+  }
+
   return (
     <div className="flex-1 flex flex-col">
       <div className="p-3 space-y-2">
@@ -50,7 +61,7 @@ export function ConversationList({
               onClick={() => onSelectConversation(conversation)}
               className={cn(
                 "w-full text-left p-3 rounded-lg transition-colors",
-                "hover:bg-muted/50 flex items-start gap-3",
+                "hover:bg-muted/50 flex items-start gap-3 group relative",
                 currentConversation?.id === conversation.id ? "bg-primary/10 border border-primary/20" : "bg-muted/30",
               )}
             >
@@ -66,6 +77,13 @@ export function ConversationList({
                   })}
                 </p>
               </div>
+              <button
+                onClick={(e) => handleDelete(e, conversation.id)}
+                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-destructive/20 rounded"
+                title="删除对话"
+              >
+                <X className="w-4 h-4 text-destructive" />
+              </button>
             </button>
           ))}
           {conversations.length === 0 && !loading && (

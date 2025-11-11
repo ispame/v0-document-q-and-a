@@ -40,6 +40,17 @@ export default function Home() {
     setCurrentConversation(newConversation)
   }
 
+  function deleteConversation(id: string) {
+    storage.deleteConversation(id)
+    const updatedConversations = conversations.filter((c) => c.id !== id)
+    setConversations(updatedConversations)
+
+    // If deleting current conversation, switch to another or null
+    if (currentConversation?.id === id) {
+      setCurrentConversation(updatedConversations.length > 0 ? updatedConversations[0] : null)
+    }
+  }
+
   return (
     <div className="flex h-screen bg-background">
       <NetworkStatus />
@@ -58,6 +69,7 @@ export default function Home() {
           onSelectConversation={setCurrentConversation}
           onNewConversation={createNewConversation}
           onRefresh={loadConversations}
+          onDeleteConversation={deleteConversation}
           loading={loading}
         />
       </aside>
