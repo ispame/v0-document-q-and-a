@@ -3,13 +3,11 @@
 import { useState, useEffect } from "react"
 import { ConversationList } from "@/components/conversation-list"
 import { ChatInterface } from "@/components/chat-interface"
-import { DocumentUpload } from "@/components/document-upload"
-import { DocumentList } from "@/components/document-list"
+import { DocumentSidebar } from "@/components/document-sidebar"
+import { NetworkStatus } from "@/components/network-status"
 import { storage } from "@/lib/storage"
 import type { Conversation } from "@/lib/types"
-import { FileText, MessageSquare, Files } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { FileText, MessageSquare } from "lucide-react"
 
 export default function Home() {
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -44,6 +42,8 @@ export default function Home() {
 
   return (
     <div className="flex h-screen bg-background">
+      <NetworkStatus />
+
       {/* 左侧边栏 - 对话列表 */}
       <aside className="w-80 border-r border-border bg-card flex flex-col">
         <div className="p-4 border-b border-border">
@@ -63,7 +63,7 @@ export default function Home() {
       </aside>
 
       {/* 主内容区域 */}
-      <main className="flex-1 flex flex-col">
+      <main className="flex-1 flex flex-col min-w-0">
         {currentConversation ? (
           <>
             <div className="border-b border-border bg-card p-4">
@@ -72,29 +72,12 @@ export default function Home() {
                   <MessageSquare className="w-5 h-5" />
                   {currentConversation.title}
                 </h2>
-                <div className="flex items-center gap-2">
-                  <Sheet>
-                    <SheetTrigger asChild>
-                      <Button variant="outline" size="sm">
-                        <Files className="w-4 h-4 mr-2" />
-                        查看文档
-                      </Button>
-                    </SheetTrigger>
-                    <SheetContent>
-                      <SheetHeader>
-                        <SheetTitle>已上传文档</SheetTitle>
-                        <SheetDescription>管理当前对话的文档列表</SheetDescription>
-                      </SheetHeader>
-                      <div className="mt-6">
-                        <DocumentList conversationId={currentConversation.id} />
-                      </div>
-                    </SheetContent>
-                  </Sheet>
-                  <DocumentUpload conversationId={currentConversation.id} onUploadComplete={loadConversations} />
-                </div>
               </div>
             </div>
-            <ChatInterface conversation={currentConversation} onUpdateTitle={loadConversations} />
+            <div className="flex-1 flex min-h-0">
+              <ChatInterface conversation={currentConversation} onUpdateTitle={loadConversations} />
+              <DocumentSidebar conversationId={currentConversation.id} onDocumentsChange={loadConversations} />
+            </div>
           </>
         ) : (
           <div className="flex-1 flex items-center justify-center text-muted-foreground">

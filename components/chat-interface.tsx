@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Send, Loader2 } from "lucide-react"
+import { Send, Loader2, WifiOff } from "lucide-react"
 import { storage } from "@/lib/storage"
 import type { Conversation, Message } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -19,6 +19,7 @@ export function ChatInterface({ conversation, onUpdateTitle }: ChatInterfaceProp
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
   const [loading, setLoading] = useState(false)
+  const [isOnline, setIsOnline] = useState(true)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -28,6 +29,26 @@ export function ChatInterface({ conversation, onUpdateTitle }: ChatInterfaceProp
   useEffect(() => {
     scrollToBottom()
   }, [messages])
+
+  useEffect(() => {
+    setIsOnline(navigator.onLine)
+
+    function handleOnline() {
+      setIsOnline(true)
+    }
+
+    function handleOffline() {
+      setIsOnline(false)
+    }
+
+    window.addEventListener("online", handleOnline)
+    window.addEventListener("offline", handleOffline)
+
+    return () => {
+      window.removeEventListener("online", handleOnline)
+      window.removeEventListener("offline", handleOffline)
+    }
+  }, [])
 
   function loadMessages() {
     const data = storage.getMessages(conversation.id)
@@ -42,6 +63,11 @@ export function ChatInterface({ conversation, onUpdateTitle }: ChatInterfaceProp
 
   async function handleSendMessage() {
     if (!input.trim() || loading) return
+
+    if (!isOnline) {
+      alert("当前处于离线模式，无法使用AI问答功能。请连接网络后重试。")
+      return
+    }
 
     const userMessage = input.trim()
     setInput("")
@@ -59,7 +85,7 @@ export function ChatInterface({ conversation, onUpdateTitle }: ChatInterfaceProp
       setMessages((prev) => [...prev, userMsg])
 
       const documents = storage.getDocuments(conversation.id)
-      const history = storage.getMessages(conversation.id).slice(-10) // Last 10 messages for context
+      const history = storage.getMessages(conversation.id).slice(-10)
 
       const response = await fetch("/api/chat", {
         method: "POST",
@@ -97,7 +123,7 @@ export function ChatInterface({ conversation, onUpdateTitle }: ChatInterfaceProp
       }
     } catch (error) {
       console.error("Error sending message:", error)
-      alert("发送失败，请重试")
+      alert("发送失败，请检查网络连接后重试")
     } finally {
       setLoading(false)
     }
@@ -118,6 +144,12 @@ export function ChatInterface({ conversation, onUpdateTitle }: ChatInterfaceProp
             <div className="text-center py-12 text-muted-foreground">
               <p className="text-lg mb-2">开始对话</p>
               <p className="text-sm">上传文档后，您可以针对文档内容提问</p>
+              {!isOnline && (
+                <div className="mt-4 flex items-center justify-center gap-2 text-amber-500">
+                  <WifiOff className="w-4 h-4" />
+                  <p className="text-sm">当前离线，AI问答需要网络连接</p>
+                </div>
+              )}
             </div>
           )}
           {messages.map((message) => (
@@ -158,14 +190,25 @@ export function ChatInterface({ conversation, onUpdateTitle }: ChatInterfaceProp
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="输入您的问题..."
+            placeholder={isOnline ? "输入您的问题..." : "离线模式 - AI问答需要网络连接"}
             className="min-h-[60px] max-h-[200px] resize-none"
-            disabled={loading}
+            disabled={loading || !isOnline}
           />
-          <Button onClick={handleSendMessage} disabled={loading || !input.trim()} size="lg" className="px-6">
+          <Button
+            onClick={handleSendMessage}
+            disabled={loading || !input.trim() || !isOnline}
+            size="lg"
+            className="px-6"
+          >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
           </Button>
         </div>
+        {!isOnline && (
+          <div className="max-w-3xl mx-auto mt-2 flex items-center justify-center gap-2 text-xs text-amber-500">
+            <WifiOff className="w-3 h-3" />
+            <span>离线模式：文档管理可用，AI问答需要网络</span>
+          </div>
+        )}
       </div>
     </div>
   )
